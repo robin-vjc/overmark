@@ -34,7 +34,7 @@ jobs:
             fi
           fi
           gh release create "$tag" --draft --verify-tag --title "Overmark $tag" \
-            --notes "Download Overmark for your platform below. See the [README](https://github.com/$GH_REPO#install) for which file to pick."
+            --notes "Download Overmark for your platform below. See the [README](https://github.com/$GH_REPO#install) for which file to pick. [Code signing policy](https://github.com/$GH_REPO/blob/main/CODE_SIGNING.md)."
 
   build:
     needs: create-release
