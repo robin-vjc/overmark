@@ -35,7 +35,7 @@ Built with [Tauri](https://tauri.app) and [Konva](https://konvajs.org).
 > [!NOTE]
 > Windows and macOS warn about apps that aren't signed with a paid certificate. Getting this sorted out would cost some money every year, which is a lot for a free project.
 >
-> I built Overmark primarily for myself, specifically because many alternatives are closed source and I was concerned about telemetry. Overmark has [no telemetry whatsoever](#privacy). All the executables are built by GitHub from the code in this repository, and their [attestations](https://github.com/robin-vjc/overmark/attestations) let you [verify that yourself](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations#verifying-artifact-attestations-with-the-github-cli).
+> I built Overmark primarily for myself, specifically because many alternatives are closed source and I was concerned about telemetry. Overmark has [no telemetry whatsoever](#privacy). All the executables are built by GitHub from the code in this repository, and you can verify corresponding [attestations](https://github.com/robin-vjc/overmark/attestations) for [yourself](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations#verifying-artifact-attestations-with-the-github-cli).
 >
 > [![Security scan](https://github.com/robin-vjc/overmark/actions/workflows/codeql.yml/badge.svg)](https://github.com/robin-vjc/overmark/actions/workflows/codeql.yml) "Passing" means that GitHub's CodeQL scanner found no security vulnerabilities in the latest code.
 
