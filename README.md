@@ -33,11 +33,21 @@ Built with [Tauri](https://tauri.app) and [Konva](https://konvajs.org).
 | macOS 11+ (Apple Silicon or Intel)<sup>2</sup> | ![macOS: supported](https://img.shields.io/badge/supported-brightgreen?logo=apple)                                                                                                                                                                                                                                                                                          | [Disk image (.dmg)](https://github.com/robin-vjc/overmark/releases/latest/download/Overmark_macos_universal.dmg)                                                                                                                                                                                               |
 | Linux (x86-64)<sup>3</sup>                     | ![Linux: untested](https://img.shields.io/badge/untested-yellow?logo=linux)                                                                                                                                                                                                                                                                                                 | [AppImage](https://github.com/robin-vjc/overmark/releases/latest/download/Overmark_linux_x86_64.AppImage) · [.deb](https://github.com/robin-vjc/overmark/releases/latest/download/Overmark_linux_amd64.deb) · [.rpm](https://github.com/robin-vjc/overmark/releases/latest/download/Overmark_linux_x86_64.rpm) |
 
-<sup>1</sup> Windows may show a SmartScreen warning because the app isn't code-signed yet: click **More info**, then **Run anyway**. The portable version needs no install.<br>
-<sup>2</sup> macOS blocks the app at first because it isn't notarized by Apple yet: try to open it once, then click **Open Anyway** in **System Settings → Privacy & Security**.<br>
+<sup>1</sup> Windows may show a SmartScreen warning because the app isn't code-signed yet: click **More info**, then **Run anyway** ([why?](#why-the-security-warnings)). The portable version needs no install.<br>
+<sup>2</sup> macOS blocks the app at first because it isn't notarized by Apple yet: try to open it once, then click **Open Anyway** in **System Settings → Privacy & Security** ([why?](#why-the-security-warnings)).<br>
 <sup>3</sup> On Wayland, some compositors restrict always-on-top overlays and global shortcuts. X11 should work.
 
 Older versions are available on the [Releases](https://github.com/robin-vjc/overmark/releases) page.
+
+### Why the security warnings?
+
+Windows and macOS warn about apps that aren't signed with a paid certificate. Getting one costs money every year and involves a lengthy identity check, which is a lot for a free project. The warning doesn't mean that anything bad was found.
+
+You don't have to take my word for it:
+
+- **Built in the open.** Every download is built by GitHub from the code in this repository, not on my computer. Each file has a [signed record](https://github.com/robin-vjc/overmark/attestations) of the exact code and build it came from, which you can [verify yourself](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations#verifying-artifact-attestations-with-the-github-cli).
+- **Scanned for security problems.** GitHub's scanner, CodeQL, [checks the code](https://github.com/robin-vjc/overmark/actions/workflows/codeql.yml) after every change.
+- **Stays offline.** Overmark never connects to the internet. See [how that's enforced](#privacy).
 
 ## Shortcuts
 

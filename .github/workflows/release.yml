@@ -41,6 +41,11 @@ jobs:
 
   build:
     needs: create-release
+    permissions:
+      contents: write
+      # For the signed record of where each file was built.
+      id-token: write
+      attestations: write
     strategy:
       fail-fast: false
       matrix:
@@ -78,7 +83,7 @@ jobs:
       - name: Check the macOS signature
         if: runner.os == 'macOS'
         run: codesign --verify --deep --strict --verbose=2 src-tauri/target/universal-apple-darwin/release/bundle/macos/Overmark.app
-      - name: Upload to the release
+      - name: Collect the release files
         shell: bash
         run: |
           mkdir out
@@ -99,7 +104,15 @@ jobs:
               cp "$bundle"/rpm/*.rpm out/Overmark_linux_x86_64.rpm
               ;;
           esac
-          gh release upload "$GITHUB_REF_NAME" out/* --clobber
+      # The app isn't signed with a paid certificate. Instead, this publishes a signed record of the
+      # code and build each file came from: https://github.com/robin-vjc/overmark/attestations
+      - name: Record where the files were built
+        uses: actions/attest@v4
+        with:
+          subject-path: out/*
+      - name: Upload to the release
+        shell: bash
+        run: gh release upload "$GITHUB_REF_NAME" out/* --clobber
 
   publish:
     needs: build
