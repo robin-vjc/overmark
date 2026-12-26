@@ -13,6 +13,8 @@
 
 Overmark is a screen annotation tool for presentations, screen sharing, tutorials and recordings. Draw freehand, add rectangles, ellipses, arrows and text on top of any app, then move, resize or delete them like objects in a slide deck.
 
+<p align="center"><img src=".github/demo.gif" width="840" alt="Overmark on Windows 11: opened from its tray icon to circle a bar in a presentation and add an arrow and a label, then cleared and hidden again"></p>
+
 - ⚡ **Lightweight and fast**
 - 🎯 **Simple to use**: a compact toolbar plus single-key shortcuts
 - ✨ **Modern looking**
