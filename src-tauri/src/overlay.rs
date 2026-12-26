@@ -19,6 +19,8 @@ pub fn create_all(app: &AppHandle) -> tauri::Result<()> {
                 .visible_on_all_workspaces(true)
                 .skip_taskbar(true)
                 .resizable(false)
+                // Without this, macOS uses the first click on an unfocused overlay only to focus it.
+                .accept_first_mouse(true)
                 .visible(false)
                 .build()?;
 
