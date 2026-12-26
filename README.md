@@ -33,7 +33,7 @@ Built with [Tauri](https://tauri.app) and [Konva](https://konvajs.org).
 | Linux (x86-64)<sup>3</sup>                     | ![Linux: untested](https://img.shields.io/badge/untested-yellow?logo=linux)                                                                                                                                                                                                                                                                                                 | [AppImage](https://github.com/robin-vjc/overmark/releases/latest/download/Overmark_linux_x86_64.AppImage) · [.deb](https://github.com/robin-vjc/overmark/releases/latest/download/Overmark_linux_amd64.deb) · [.rpm](https://github.com/robin-vjc/overmark/releases/latest/download/Overmark_linux_x86_64.rpm) |
 
 > [!NOTE]
-> Windows and macOS warn about apps that aren't signed with a paid certificate. Getting this sorted out costs money every year, which is a lot for a free project.
+> Windows and macOS warn about apps that aren't signed with a paid certificate. Getting this sorted out would cost some money every year, which is a lot for a free project.
 >
 > I built Overmark primarily for myself, specifically because many alternatives are closed source and I was concerned about telemetry. Overmark has [no telemetry whatsoever](#privacy). All the executables are built by GitHub from the code in this repository, and their [attestations](https://github.com/robin-vjc/overmark/attestations) let you [verify that yourself](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations#verifying-artifact-attestations-with-the-github-cli).
 >
