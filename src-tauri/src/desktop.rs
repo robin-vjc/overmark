@@ -24,6 +24,15 @@ pub struct Bounds {
     scale: f64,
 }
 
+/// Distance from each edge of an overlay, in CSS pixels.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize)]
+pub struct Insets {
+    top: f64,
+    right: f64,
+    bottom: f64,
+    left: f64,
+}
+
 impl Bounds {
     pub fn of(window: &WebviewWindow) -> tauri::Result<Self> {
         let scale_factor = window.scale_factor()?;
@@ -33,6 +42,13 @@ impl Bounds {
             scale_factor,
             unit(scale_factor),
         ))
+    }
+
+    /// The part of a monitor not taken up by system UI such as the macOS menu bar and Dock.
+    pub fn work_area(monitor: &Monitor) -> Self {
+        let area = monitor.work_area();
+        let scale_factor = monitor.scale_factor();
+        Self::new(area.position, area.size, scale_factor, unit(scale_factor))
     }
 
     fn new(
@@ -62,6 +78,16 @@ impl Bounds {
         Point {
             x: (point.x - self.x) / self.scale,
             y: (point.y - self.y) / self.scale,
+        }
+    }
+
+    pub fn insets_to(&self, inner: &Self) -> Insets {
+        let css = |distance: f64| distance.max(0.0) / self.scale;
+        Insets {
+            top: css(inner.y - self.y),
+            right: css(self.x + self.width - inner.x - inner.width),
+            bottom: css(self.y + self.height - inner.y - inner.height),
+            left: css(inner.x - self.x),
         }
     }
 }
@@ -131,5 +157,20 @@ mod tests {
         let cursor = Point { x: 2860.0, y: 0.0 };
         assert!(external.contains(cursor));
         assert_eq!(external.to_css(cursor), Point { x: 200.0, y: 240.0 });
+    }
+
+    #[test]
+    fn insets_leave_out_the_menu_bar_and_dock() {
+        let work_area = Bounds::new((0, 66).into(), (3024, 1758).into(), 2.0, 2.0);
+        let insets = retina_macbook().insets_to(&work_area);
+        assert_eq!(
+            insets,
+            Insets {
+                top: 33.0,
+                right: 0.0,
+                bottom: 70.0,
+                left: 0.0,
+            }
+        );
     }
 }

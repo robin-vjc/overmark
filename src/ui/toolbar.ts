@@ -1,10 +1,12 @@
 import type { Actions, SizeKind } from "../input/shortcuts";
+import { backend, currentOverlay, type Insets, type OverlayBounds, PRIMARY_OVERLAY } from "../ipc";
 import {
   FONT_SIZE,
   PALETTE,
   type Settings,
   type SettingsSync,
   STROKE_WIDTH,
+  type ToolbarPosition,
   type ToolId,
 } from "../settings";
 import { icons } from "./icons";
@@ -24,14 +26,22 @@ const TOOLS: { id: ToolId; label: string; key: string }[] = [
 
 const MARGIN = 8;
 
-/** Draggable toolbar shown on the primary monitor's overlay. */
+/**
+ * Draggable toolbar. Every overlay has one, but only the overlay it was last
+ * dragged to shows it, so it can move between monitors.
+ */
 export class Toolbar {
   readonly element: HTMLDivElement;
   private readonly sizePopover: SizePopover;
+  private position: ToolbarPosition | null = null;
+  /** Where the toolbar was grabbed, while it's being dragged from this overlay. */
+  private grabbed: { x: number; y: number } | undefined;
 
   constructor(
     private readonly settings: SettingsSync,
     actions: Actions,
+    /** Edges covered by system UI, which the toolbar must stay clear of. */
+    private insets: Insets,
   ) {
     this.element = document.createElement("div");
     this.element.className = "toolbar";
@@ -48,7 +58,11 @@ export class Toolbar {
       else if (action === "size") this.sizePopover.toggle();
       else if (action) runAction(actions, action);
     });
-    this.sizePopover = new SizePopover(this.element, actions);
+    this.sizePopover = new SizePopover(
+      this.element,
+      actions,
+      () => window.innerHeight - this.insets.bottom,
+    );
     this.element.addEventListener(
       "wheel",
       (event) => {
@@ -63,15 +77,23 @@ export class Toolbar {
     settings.onChange((next, previous) => {
       this.render(next);
       if (next.tool !== previous.tool) this.sizePopover.sync();
+      // While dragging, this overlay is ahead of the settings it broadcasts.
+      if (!this.grabbed && !isSamePosition(next.toolbar, this.position)) this.place(next.toolbar);
     });
-    window.addEventListener("resize", () => this.place(settings.current.toolbar));
+    window.addEventListener("resize", () => void this.updateInsets());
     this.render(settings.current);
     this.place(settings.current.toolbar);
   }
 
   /** Elements that must capture the mouse in Select mode. */
   interactiveElements(): HTMLElement[] {
+    if (!this.isHere) return [];
     return this.sizePopover.isOpen ? [this.element, this.sizePopover.element] : [this.element];
+  }
+
+  /** Whether this overlay is the one showing the toolbar. */
+  private get isHere(): boolean {
+    return (this.position?.overlay ?? PRIMARY_OVERLAY) === currentOverlay;
   }
 
   private template(): string {
@@ -124,34 +146,87 @@ export class Toolbar {
     this.element.querySelector(".size-value")!.textContent = isText ? `${size}pt` : `${size}px`;
   }
 
-  /** Positions the toolbar, keeping it fully on screen. `null` centers it at the top. */
-  private place(position: Settings["toolbar"]): void {
+  /**
+   * Shows the toolbar if `position` is on this overlay, keeping it fully on screen
+   * and clear of system UI. `null` centers it at the top of the primary monitor.
+   */
+  private place(position: ToolbarPosition | null): void {
+    const wasHere = this.isHere;
+    this.position = position;
+    this.element.classList.toggle("elsewhere", !this.isHere);
+    if (!this.isHere) return;
+    if (!wasHere) void this.updateInsets();
+
     const { width, height } = this.element.getBoundingClientRect();
+    const { top, right, bottom, left } = this.insets;
     const x = position?.x ?? (window.innerWidth - width) / 2;
-    const y = position?.y ?? 16;
-    this.element.style.left = `${clampTo(x, window.innerWidth - width - MARGIN)}px`;
-    this.element.style.top = `${clampTo(y, window.innerHeight - height - MARGIN)}px`;
+    const y = position?.y ?? top + 16;
+    const maxX = window.innerWidth - right - width - MARGIN;
+    const maxY = window.innerHeight - bottom - height - MARGIN;
+    this.element.style.left = `${Math.max(left + MARGIN, Math.min(maxX, x))}px`;
+    this.element.style.top = `${Math.max(top + MARGIN, Math.min(maxY, y))}px`;
+  }
+
+  /** The insets can change while running, e.g. when the macOS Dock moves or starts to hide. */
+  private async updateInsets(): Promise<void> {
+    this.insets = await backend.overlayInsets();
+    this.place(this.position);
   }
 
   private bindDragging(): void {
     const grip = this.element.querySelector<HTMLElement>(".grip")!;
-    let offset: { x: number; y: number } | undefined;
+    let overlays: OverlayBounds[] = [];
 
     grip.addEventListener("pointerdown", (event) => {
       const rect = this.element.getBoundingClientRect();
-      offset = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+      this.grabbed = { x: event.clientX - rect.left, y: event.clientY - rect.top };
       grip.setPointerCapture(event.pointerId);
+      void this.updateInsets();
+      void backend.overlayBounds().then((bounds) => (overlays = bounds));
     });
+    // This overlay keeps receiving the pointer when it moves to another monitor. The toolbar is
+    // then shown by the overlay there, which follows the settings.
     grip.addEventListener("pointermove", (event) => {
-      if (offset) this.place({ x: event.clientX - offset.x, y: event.clientY - offset.y });
+      if (!this.grabbed) return;
+      const wasHere = this.isHere;
+      const { overlay, x, y } = locate(event.clientX, event.clientY, overlays);
+      this.place({ overlay, x: x - this.grabbed.x, y: y - this.grabbed.y });
+      if (!wasHere || !this.isHere) this.settings.update({ toolbar: this.position });
     });
-    grip.addEventListener("pointerup", () => {
-      if (!offset) return;
-      offset = undefined;
-      const rect = this.element.getBoundingClientRect();
-      this.settings.update({ toolbar: { x: rect.left, y: rect.top } });
-    });
+    const finish = () => {
+      if (!this.grabbed) return;
+      this.grabbed = undefined;
+      this.settings.update({ toolbar: this.position });
+      void backend.refreshHit();
+    };
+    // The last one also covers the pointer being taken away mid-drag.
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"] as const) {
+      grip.addEventListener(type, finish);
+    }
   }
+}
+
+function isSamePosition(a: ToolbarPosition | null, b: ToolbarPosition | null): boolean {
+  return a?.overlay === b?.overlay && a?.x === b?.x && a?.y === b?.y;
+}
+
+/**
+ * Finds the overlay under a point given in this overlay's CSS pixels, which can
+ * be beyond its edges, and converts the point to that overlay's CSS pixels.
+ */
+function locate(x: number, y: number, overlays: OverlayBounds[]): ToolbarPosition {
+  const here = { overlay: currentOverlay, x, y };
+  if (x >= 0 && y >= 0 && x < window.innerWidth && y < window.innerHeight) return here;
+  const from = overlays.find(({ label }) => label === currentOverlay);
+  if (!from) return here;
+  const desktopX = from.x + x * from.scale;
+  const desktopY = from.y + y * from.scale;
+  const to = overlays.find(
+    (o) =>
+      desktopX >= o.x && desktopX < o.x + o.width && desktopY >= o.y && desktopY < o.y + o.height,
+  );
+  if (!to) return here;
+  return { overlay: to.label, x: (desktopX - to.x) / to.scale, y: (desktopY - to.y) / to.scale };
 }
 
 function runAction(actions: Actions, action: string): void {
@@ -167,10 +242,6 @@ function runAction(actions: Actions, action: string): void {
     case "quit":
       return actions.quit();
   }
-}
-
-function clampTo(value: number, max: number): number {
-  return Math.max(MARGIN, Math.min(max, value));
 }
 
 const SLIDER_RANGE: Record<SizeKind, { min: number; max: number }> = {
@@ -191,6 +262,8 @@ class SizePopover {
   constructor(
     private readonly toolbar: HTMLElement,
     private readonly actions: Actions,
+    /** Lowest usable `y` on this overlay. */
+    private readonly bottomEdge: () => number,
   ) {
     this.element = toolbar.querySelector(".size-popover")!;
     this.button = toolbar.querySelector(".size")!;
@@ -247,7 +320,7 @@ class SizePopover {
     }
     this.element.hidden = false;
     this.button.setAttribute("aria-expanded", "true");
-    const below = this.toolbar.getBoundingClientRect().bottom + POPOVER_SPACE < window.innerHeight;
+    const below = this.toolbar.getBoundingClientRect().bottom + POPOVER_SPACE < this.bottomEdge();
     this.element.classList.toggle("above", !below);
     this.element.style.left = `${this.button.offsetLeft + this.button.offsetWidth / 2}px`;
     this.sync();

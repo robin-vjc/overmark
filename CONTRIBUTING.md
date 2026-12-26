@@ -32,6 +32,8 @@ Overmark opens one transparent, always-on-top, borderless window per monitor. Ea
 
 **Settings** are shared between windows through Tauri events and saved by the primary overlay using `tauri-plugin-store`.
 
+**Toolbar.** Every overlay has a toolbar, but only the one named in the settings shows it. When you drag it onto another monitor, the overlay where the drag started keeps receiving the pointer, works out which overlay it's over (`overlay_bounds`) and updates the settings, so that overlay takes over. The toolbar stays clear of the macOS menu bar and Dock (`overlay_insets`), which are drawn above the overlay.
+
 ## Project structure
 
 ```

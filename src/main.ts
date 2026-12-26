@@ -30,7 +30,8 @@ interface SizePayload {
 }
 
 async function main(): Promise<void> {
-  const settings = await SettingsSync.init(isPrimaryWindow);
+  const [overlays, insets] = await Promise.all([backend.overlayLabels(), backend.overlayInsets()]);
+  const settings = await SettingsSync.init(isPrimaryWindow, overlays);
   const container = document.querySelector<HTMLDivElement>("#stage")!;
   const { stage, annotations, ui } = createSurface(container);
 
@@ -165,7 +166,7 @@ async function main(): Promise<void> {
   });
   applyTool(currentTool());
 
-  const toolbar = isPrimaryWindow ? new Toolbar(settings, actions) : undefined;
+  const toolbar = new Toolbar(settings, actions, insets);
 
   bindSelectTool(stage, selection, editor, () => currentTool() === "select");
   bindDrawingInput(container, () => {
@@ -176,7 +177,7 @@ async function main(): Promise<void> {
   bindResizeWheel(container, actions);
   bindHitTest({
     stage,
-    interactive: () => toolbar?.interactiveElements() ?? [],
+    interactive: () => toolbar.interactiveElements(),
     busy: () => editor.isEditing,
   });
 }

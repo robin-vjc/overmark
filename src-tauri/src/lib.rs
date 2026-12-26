@@ -25,6 +25,9 @@ pub fn run() {
         .manage(history::SharedHistory::default())
         .invoke_handler(tauri::generate_handler![
             quit,
+            overlay::overlay_labels,
+            overlay::overlay_bounds,
+            overlay::overlay_insets,
             passthrough::set_draw_mode,
             passthrough::set_hit,
             passthrough::refresh_hit,

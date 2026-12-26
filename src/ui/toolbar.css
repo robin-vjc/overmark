@@ -19,6 +19,11 @@
   cursor: default;
 }
 
+/* Another overlay is showing it. Hidden rather than removed, so a drag that started here goes on. */
+.toolbar.elsewhere {
+  visibility: hidden;
+}
+
 .toolbar .group {
   display: flex;
   align-items: center;

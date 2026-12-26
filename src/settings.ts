@@ -1,6 +1,8 @@
 import { emit, listen } from "@tauri-apps/api/event";
 import { load, type Store } from "@tauri-apps/plugin-store";
 
+import { PRIMARY_OVERLAY } from "./ipc";
+
 export type ToolId = "select" | "pen" | "rect" | "ellipse" | "arrow" | "text";
 
 export interface PaletteColor {
@@ -24,13 +26,20 @@ export const PALETTE: readonly PaletteColor[] = [
 export const STROKE_WIDTH = { min: 1, max: 40 };
 export const FONT_SIZE = { min: 10, max: 160 };
 
+/** Where the toolbar is: on which overlay, and where on it in CSS pixels. */
+export interface ToolbarPosition {
+  overlay: string;
+  x: number;
+  y: number;
+}
+
 export interface Settings {
   tool: ToolId;
   color: string;
   strokeWidth: number;
   fontSize: number;
-  /** Toolbar position in CSS pixels; `null` means centered at the top. */
-  toolbar: { x: number; y: number } | null;
+  /** `null` means centered at the top of the primary monitor. */
+  toolbar: ToolbarPosition | null;
 }
 
 const DEFAULTS: Settings = {
@@ -61,8 +70,11 @@ export class SettingsSync {
     private readonly store: Store | null,
   ) {}
 
-  /** Pass `persist` from exactly one window to avoid concurrent writes. */
-  static async init(persist: boolean): Promise<SettingsSync> {
+  /**
+   * Pass `persist` from exactly one window to avoid concurrent writes, and the
+   * labels of all `overlays` to drop a toolbar position on a monitor that's gone.
+   */
+  static async init(persist: boolean, overlays: string[]): Promise<SettingsSync> {
     let store: Store | null = null;
     let saved: Partial<Settings> = {};
     try {
@@ -73,6 +85,7 @@ export class SettingsSync {
     }
     // Always start in Select mode so a fresh launch never blocks the screen.
     const initial = sanitize({ ...DEFAULTS, ...saved, tool: "select" });
+    if (initial.toolbar && !overlays.includes(initial.toolbar.overlay)) initial.toolbar = null;
     const sync = new SettingsSync(initial, persist ? store : null);
     await listen<Settings>(CHANGED_EVENT, (event) => sync.apply(event.payload));
     return sync;
@@ -121,7 +134,12 @@ function sanitize(s: Settings): Settings {
     color: PALETTE.some((c) => c.value === s.color) ? s.color : DEFAULTS.color,
     strokeWidth: clamp(Number(s.strokeWidth) || DEFAULTS.strokeWidth, STROKE_WIDTH),
     fontSize: clamp(Number(s.fontSize) || DEFAULTS.fontSize, FONT_SIZE),
-    toolbar:
-      s.toolbar && Number.isFinite(s.toolbar.x) && Number.isFinite(s.toolbar.y) ? s.toolbar : null,
+    toolbar: sanitizeToolbar(s.toolbar),
   };
+}
+
+function sanitizeToolbar(position: Partial<ToolbarPosition> | null): ToolbarPosition | null {
+  // Versions up to 1.1.0 only had a toolbar on the primary monitor and didn't save the overlay.
+  const { overlay = PRIMARY_OVERLAY, x = NaN, y = NaN } = position ?? {};
+  return Number.isFinite(x) && Number.isFinite(y) ? { overlay, x, y } : null;
 }

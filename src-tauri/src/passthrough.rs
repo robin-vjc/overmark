@@ -53,6 +53,11 @@ impl Passthrough {
             ignoring.insert(window.label().to_owned(), ignore);
         }
     }
+
+    fn has_mouse(&self, window: &WebviewWindow) -> bool {
+        let ignoring = self.ignoring.lock().expect("passthrough lock poisoned");
+        ignoring.get(window.label()) == Some(&false)
+    }
 }
 
 pub fn start_polling(app: AppHandle) {
@@ -89,10 +94,10 @@ pub fn start_polling(app: AppHandle) {
                 let Ok(bounds) = Bounds::of(&window) else {
                     continue;
                 };
-                if bounds.contains(cursor) {
+                // An overlay that has the mouse is asked even when the cursor is on another
+                // monitor, so dragging something past the edge isn't cut short.
+                if bounds.contains(cursor) || state.has_mouse(&window) {
                     let _ = app.emit_to(window.label(), "probe", bounds.to_css(cursor));
-                } else {
-                    state.set_ignore(&window, true);
                 }
             }
         }
