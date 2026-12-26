@@ -72,6 +72,12 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm tauri build ${{ matrix.args }}
+      # macOS calls a downloaded app "damaged" if its signature is missing or broken, and then
+      # offers no way to open it. Ours is a basic one without a certificate (`signingIdentity` in
+      # tauri.conf.json), so people still have to allow the app once.
+      - name: Check the macOS signature
+        if: runner.os == 'macOS'
+        run: codesign --verify --deep --strict --verbose=2 src-tauri/target/universal-apple-darwin/release/bundle/macos/Overmark.app
       - name: Upload to the release
         shell: bash
         run: |
