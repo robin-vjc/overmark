@@ -4,6 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/robin-vjc/overmark/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/robin-vjc/overmark/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/robin-vjc/overmark/actions/workflows/codeql.yml"><img alt="Security scan" src="https://github.com/robin-vjc/overmark/actions/workflows/codeql.yml/badge.svg"></a>
   <a href="https://github.com/robin-vjc/overmark/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/robin-vjc/overmark?sort=semver"></a>
   <a href="https://github.com/robin-vjc/overmark/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/robin-vjc/overmark/total"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/robin-vjc/overmark"></a>
