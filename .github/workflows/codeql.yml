@@ -29,3 +29,18 @@ jobs:
       - uses: github/codeql-action/analyze@v4
         with:
           category: "/language:${{ matrix.language }}"
+
+  # The scan above also succeeds when it finds problems. This turns the README's badge red until
+  # they're fixed, or dismissed as a false alarm in the repository's Security tab.
+  result:
+    needs: codeql
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail if there are open problems
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/code-scanning/alerts?state=open&ref=$GITHUB_REF" \
+            --jq '.[] | "\(.rule.description): \(.html_url)"' | tee problems.txt
+          test ! -s problems.txt
