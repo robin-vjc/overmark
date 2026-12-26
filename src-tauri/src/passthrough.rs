@@ -13,9 +13,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::Duration;
 
-use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
 
+use crate::desktop::{self, Bounds};
 use crate::overlay;
 
 const FAST_POLL: Duration = Duration::from_millis(16);
@@ -55,12 +55,6 @@ impl Passthrough {
     }
 }
 
-#[derive(Clone, Serialize)]
-struct Probe {
-    x: f64,
-    y: f64,
-}
-
 pub fn start_polling(app: AppHandle) {
     thread::spawn(move || {
         let state = app.state::<Passthrough>();
@@ -88,24 +82,15 @@ pub fn start_polling(app: AppHandle) {
             still_polls = 0;
             last_cursor = Some(key);
 
+            let Ok(cursor) = desktop::from_cursor(&app, cursor) else {
+                continue;
+            };
             for window in overlay::all(&app) {
-                let (Ok(pos), Ok(size), Ok(scale)) = (
-                    window.outer_position(),
-                    window.outer_size(),
-                    window.scale_factor(),
-                ) else {
+                let Ok(bounds) = Bounds::of(&window) else {
                     continue;
                 };
-                let x = cursor.x - f64::from(pos.x);
-                let y = cursor.y - f64::from(pos.y);
-                let inside =
-                    x >= 0.0 && y >= 0.0 && x < f64::from(size.width) && y < f64::from(size.height);
-                if inside {
-                    let probe = Probe {
-                        x: x / scale,
-                        y: y / scale,
-                    };
-                    let _ = app.emit_to(window.label(), "probe", probe);
+                if bounds.contains(cursor) {
+                    let _ = app.emit_to(window.label(), "probe", bounds.to_css(cursor));
                 } else {
                     state.set_ignore(&window, true);
                 }

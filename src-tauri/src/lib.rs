@@ -1,5 +1,6 @@
 use tauri::Manager;
 
+mod desktop;
 mod history;
 mod hotkeys;
 mod overlay;

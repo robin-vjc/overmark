@@ -17,6 +17,7 @@ pnpm check                                   # typecheck, ESLint, Prettier
 cd src-tauri
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
+cargo test
 ```
 
 CI runs the same checks on Windows, macOS and Linux.
@@ -53,6 +54,7 @@ src-tauri/
 ├─ src/                  Backend (Rust)
 │  ├─ lib.rs             App setup, plugins, commands
 │  ├─ overlay.rs         Creates one overlay per monitor
+│  ├─ desktop.rs         Coordinates across monitors with different scale factors
 │  ├─ passthrough.rs     Click-through polling and draw/select mode
 │  ├─ history.rs         Global undo/redo order across overlays
 │  ├─ hotkeys.rs         Global show/hide shortcut

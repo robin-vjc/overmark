@@ -2,6 +2,8 @@
 
 use tauri::{AppHandle, Manager, Monitor, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
+use crate::desktop;
+
 const LABEL_PREFIX: &str = "overlay-";
 
 /// Label of the overlay on the primary monitor, which also hosts the toolbar.
@@ -24,9 +26,9 @@ pub fn create_all(app: &AppHandle) -> tauri::Result<()> {
                 .visible(false)
                 .build()?;
 
-        // Physical units avoid offsets on mixed-DPI setups.
-        window.set_position(*monitor.position())?;
-        window.set_size(*monitor.size())?;
+        let (position, size) = desktop::covering(monitor);
+        window.set_position(position)?;
+        window.set_size(size)?;
         window.set_ignore_cursor_events(true)?;
         window.show()?;
     }
